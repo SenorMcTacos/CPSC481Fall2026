@@ -93,13 +93,19 @@ class Node:
 
     def expand(self, problem):
         """List the nodes reachable in one step from this node."""
-        return [self.child_node(problem, action)
-                for action in problem.actions(self.state)]
+        return [
+            self.child_node(problem, action) for action in problem.actions(self.state)
+        ]
 
     def child_node(self, problem, action):
         """[Figure 3.10]"""
         next_state = problem.result(self.state, action)
-        next_node = Node(next_state, self, action, problem.path_cost(self.path_cost, self.state, action, next_state))
+        next_node = Node(
+            next_state,
+            self,
+            action,
+            problem.path_cost(self.path_cost, self.state, action, next_state),
+        )
         return next_node
 
     def solution(self):
@@ -243,8 +249,11 @@ def depth_first_graph_search(problem):
         if problem.goal_test(node.state):
             return node
         explored.add(node.state)
-        frontier.extend(child for child in node.expand(problem)
-                        if child.state not in explored and child not in frontier)
+        frontier.extend(
+            child
+            for child in node.expand(problem)
+            if child.state not in explored and child not in frontier
+        )
     return None
 
 
@@ -265,6 +274,12 @@ def breadth_first_graph_search(problem):
         for child in node.expand(problem):
             if child.state not in explored and child not in frontier:
                 if problem.goal_test(child.state):
+                    print(
+                        len(explored),
+                        "paths have been expanded and",
+                        len(frontier),
+                        "paths remain in the frontier",
+                    )
                     return child
                 frontier.append(child)
     return None
@@ -278,16 +293,21 @@ def best_first_graph_search(problem, f, display=False):
     There is a subtlety: the line "f = memoize(f, 'f')" means that the f
     values will be cached on the nodes as they are computed. So after doing
     a best first search you can examine the f values of the path returned."""
-    f = memoize(f, 'f')
+    f = memoize(f, "f")
     node = Node(problem.initial)
-    frontier = PriorityQueue('min', f)
+    frontier = PriorityQueue("min", f)
     frontier.append(node)
     explored = set()
     while frontier:
         node = frontier.pop()
         if problem.goal_test(node.state):
             if display:
-                print(len(explored), "paths have been expanded and", len(frontier), "paths remain in the frontier")
+                print(
+                    len(explored),
+                    "paths have been expanded and",
+                    len(frontier),
+                    "paths remain in the frontier",
+                )
             return node
         explored.add(node.state)
         for child in node.expand(problem):
@@ -307,9 +327,9 @@ def best_first_tree_search(problem, f, display=False):
     membership/replacement bookkeeping, so it is faster when the state space is a
     tree (no repeated states) but does not terminate on a graph that contains
     cycles. You specify the function f(node) that you want to minimize."""
-    f = memoize(f, 'f')
+    f = memoize(f, "f")
     node = Node(problem.initial)
-    frontier = PriorityQueue('min', f)
+    frontier = PriorityQueue("min", f)
     frontier.append(node)
     while frontier:
         node = frontier.pop()
@@ -339,16 +359,16 @@ def depth_limited_search(problem, limit=50):
         if problem.goal_test(node.state):
             return node
         elif limit == 0:
-            return 'cutoff'
+            return "cutoff"
         else:
             cutoff_occurred = False
             for child in node.expand(problem):
                 result = recursive_dls(child, problem, limit - 1)
-                if result == 'cutoff':
+                if result == "cutoff":
                     cutoff_occurred = True
                 elif result is not None:
                     return result
-            return 'cutoff' if cutoff_occurred else None
+            return "cutoff" if cutoff_occurred else None
 
     # Body of depth_limited_search:
     return recursive_dls(Node(problem.initial), problem, limit)
@@ -358,13 +378,14 @@ def iterative_deepening_search(problem):
     """[Figure 3.18]"""
     for depth in range(sys.maxsize):
         result = depth_limited_search(problem, depth)
-        if result != 'cutoff':
+        if result != "cutoff":
             return result
 
 
 # ______________________________________________________________________________
 # Bidirectional Search
 # Pseudocode from https://webdocs.cs.ualberta.ca/%7Eholte/Publications/MM-AAAI2016.pdf
+
 
 def bidirectional_search(problem):
     """Meet-in-the-middle (MM) bidirectional search. Searches forward from the
@@ -460,7 +481,7 @@ def astar_search(problem, h=None, display=False):
     """A* search is best-first graph search with f(n) = g(n)+h(n).
     You need to specify the h function when you call astar_search, or
     else in your Problem subclass."""
-    h = memoize(h or problem.h, 'h')
+    h = memoize(h or problem.h, "h")
     return best_first_graph_search(problem, lambda n: n.path_cost + h(n), display)
 
 
@@ -469,7 +490,7 @@ def astar_tree_search(problem, h=None, display=False):
     Faster than astar_search when the state space is a tree, since it keeps no
     explored set. You need to specify the h function when you call
     astar_tree_search, or else in your Problem subclass."""
-    h = memoize(h or problem.h, 'h')
+    h = memoize(h or problem.h, "h")
     return best_first_tree_search(problem, lambda n: n.path_cost + h(n), display)
 
 
@@ -477,7 +498,7 @@ def iterative_deepening_astar_search(problem, h=None):
     """[Section 3.5.3] Iterative-deepening A* search: repeatedly run a depth-first
     search bounded by an f = g + h contour, raising the bound to the smallest f
     that exceeded it, until a goal within the bound is found."""
-    h = memoize(h or problem.h, 'h')
+    h = memoize(h or problem.h, "h")
 
     def f(node):
         return node.path_cost + h(node)
@@ -513,13 +534,14 @@ def iterative_deepening_astar_search(problem, h=None):
 # ______________________________________________________________________________
 # A* heuristics
 
+
 class EightPuzzle(Problem):
-    """ The problem of sliding tiles numbered from 1 to 8 on a 3x3 board, where one of the
+    """The problem of sliding tiles numbered from 1 to 8 on a 3x3 board, where one of the
     squares is a blank. A state is represented as a tuple of length 9, where  element at
-    index i represents the tile number  at index i (0 if it's an empty square) """
+    index i represents the tile number  at index i (0 if it's an empty square)"""
 
     def __init__(self, initial, goal=(1, 2, 3, 4, 5, 6, 7, 8, 0)):
-        """ Define goal state and initialize a problem """
+        """Define goal state and initialize a problem"""
         super().__init__(initial, goal)
 
     def find_blank_square(self, state):
@@ -528,45 +550,45 @@ class EightPuzzle(Problem):
         return state.index(0)
 
     def actions(self, state):
-        """ Return the actions that can be executed in the given state.
+        """Return the actions that can be executed in the given state.
         The result would be a list, since there are only four possible actions
-        in any given state of the environment """
+        in any given state of the environment"""
 
-        possible_actions = ['UP', 'DOWN', 'LEFT', 'RIGHT']
+        possible_actions = ["UP", "DOWN", "LEFT", "RIGHT"]
         index_blank_square = self.find_blank_square(state)
 
         if index_blank_square % 3 == 0:
-            possible_actions.remove('LEFT')
+            possible_actions.remove("LEFT")
         if index_blank_square < 3:
-            possible_actions.remove('UP')
+            possible_actions.remove("UP")
         if index_blank_square % 3 == 2:
-            possible_actions.remove('RIGHT')
+            possible_actions.remove("RIGHT")
         if index_blank_square > 5:
-            possible_actions.remove('DOWN')
+            possible_actions.remove("DOWN")
 
         return possible_actions
 
     def result(self, state, action):
-        """ Given state and action, return a new state that is the result of the action.
-        Action is assumed to be a valid action in the state """
+        """Given state and action, return a new state that is the result of the action.
+        Action is assumed to be a valid action in the state"""
 
         # blank is the index of the blank square
         blank = self.find_blank_square(state)
         new_state = list(state)
 
-        delta = {'UP': -3, 'DOWN': 3, 'LEFT': -1, 'RIGHT': 1}
+        delta = {"UP": -3, "DOWN": 3, "LEFT": -1, "RIGHT": 1}
         neighbor = blank + delta[action]
         new_state[blank], new_state[neighbor] = new_state[neighbor], new_state[blank]
 
         return tuple(new_state)
 
     def goal_test(self, state):
-        """ Given a state, return True if state is a goal state or False, otherwise """
+        """Given a state, return True if state is a goal state or False, otherwise"""
 
         return state == self.goal
 
     def check_solvability(self, state):
-        """ Checks if the given state is solvable """
+        """Checks if the given state is solvable"""
 
         inversion = 0
         for i in range(len(state)):
@@ -577,42 +599,52 @@ class EightPuzzle(Problem):
         return inversion % 2 == 0
 
     def h(self, node):
-        """ Return the heuristic value for a given state. Default heuristic function used is
-        h(n) = number of misplaced tiles """
+        """Return the heuristic value for a given state. Default heuristic function used is
+        h(n) = number of misplaced tiles"""
 
         return sum(s != g for (s, g) in zip(node.state, self.goal))
 
 
 # ______________________________________________________________________________
 
+
 class NPuzzle(Problem):
     """Generalization of  the Eight Puzzle problem. The problem  consists of sliding tiles numbered from 1 to N ^2  on a NxN board,
     where one of the squares is a blank. The state is represented as a tuple of length N^2,
     where element at index i represents the tile number at index i , where '0' denotes empty square index"""
-    def __init__(self, initial=None, goal=None, size=3, heuristic='hamming', shuffle=10):
+
+    def __init__(
+        self, initial=None, goal=None, size=3, heuristic="hamming", shuffle=10
+    ):
         """Args:
-                intial: intiail state of puzzle. If not passed will default to goal state
-                size: number of rows and columns in puzzle
-                heuristic: heuristic used in astat search
-                shuffle: number of times to perfrom random action from the initial state.
-           Returns:
-                  Problem instance modeling any size of sliding puzzle"""
+             intial: intiail state of puzzle. If not passed will default to goal state
+             size: number of rows and columns in puzzle
+             heuristic: heuristic used in astat search
+             shuffle: number of times to perfrom random action from the initial state.
+        Returns:
+               Problem instance modeling any size of sliding puzzle"""
         self.size = size
         self.heuristic = heuristic
-        goal = goal or (tuple(range(1,size*size, 1)) + (0, ))
-        initial = initial or (tuple(range(1,size*size, 1)) + (0, ))
+        goal = goal or (tuple(range(1, size * size, 1)) + (0,))
+        initial = initial or (tuple(range(1, size * size, 1)) + (0,))
         if shuffle:
             initial = self.shuffle_state(shuffle, list(initial))
-        assert len(goal) == size*size, "length of goal tuple should be {length}".format(length=size*size)
-        assert len(initial) == size * size, "length of initial tuple should be {length}".format(length=size * size)
-        assert self.check_solvability(initial), "The puzzle is not solvable from the given initial state!"
+        assert len(goal) == size * size, (
+            "length of goal tuple should be {length}".format(length=size * size)
+        )
+        assert len(initial) == size * size, (
+            "length of initial tuple should be {length}".format(length=size * size)
+        )
+        assert self.check_solvability(initial), (
+            "The puzzle is not solvable from the given initial state!"
+        )
         Problem.__init__(self, initial, goal)
-        
+
     def shuffle_state(self, shuffle, state):
         """Perform random action from the initial state"""
         for _ in range(shuffle):
-            action = random.sample(self.actions(state),1)[0]
-            state = self.result(state,action)
+            action = random.sample(self.actions(state), 1)[0]
+            state = self.result(state, action)
         return state
 
     def find_blank_square(self, state):
@@ -623,16 +655,16 @@ class NPuzzle(Problem):
         """Return the actions that can be executed in the given state.
         The result would be a list of maximally four directions, since there are only four possible actions
         in any given state of the environment"""
-        possible_actions = ['UP', 'DOWN', 'LEFT', 'RIGHT']
+        possible_actions = ["UP", "DOWN", "LEFT", "RIGHT"]
         index_blank_square = self.find_blank_square(state)
         if index_blank_square % self.size == 0:
-            possible_actions.remove('LEFT')
+            possible_actions.remove("LEFT")
         if index_blank_square < self.size:
-            possible_actions.remove('UP')
-        if index_blank_square % self.size == self.size -1 :
-            possible_actions.remove('RIGHT')
-        if index_blank_square > self.size*self.size - self.size - 1:
-            possible_actions.remove('DOWN')
+            possible_actions.remove("UP")
+        if index_blank_square % self.size == self.size - 1:
+            possible_actions.remove("RIGHT")
+        if index_blank_square > self.size * self.size - self.size - 1:
+            possible_actions.remove("DOWN")
         return possible_actions
 
     def result(self, state, action):
@@ -640,9 +672,12 @@ class NPuzzle(Problem):
         Action is assumed to be a valid action in the state"""
         index_blank_square = self.find_blank_square(state)
         new_state = list(state)
-        delta = {'UP': -self.size, 'DOWN': self.size, 'LEFT': -1, 'RIGHT': 1}
+        delta = {"UP": -self.size, "DOWN": self.size, "LEFT": -1, "RIGHT": 1}
         neighbor = index_blank_square + delta[action]
-        new_state[index_blank_square], new_state[neighbor] = new_state[neighbor], new_state[index_blank_square]
+        new_state[index_blank_square], new_state[neighbor] = (
+            new_state[neighbor],
+            new_state[index_blank_square],
+        )
         return tuple(new_state)
 
     def goal_test(self, state):
@@ -651,21 +686,25 @@ class NPuzzle(Problem):
 
     def check_solvability(self, state):
         """Checks if the given state is solvable. Whether or not puzzle is solvable depends on size being even or odd.
-         If N is odd, then puzzle instance is solvable if number of inversions is even in the input state.
-         If N is even, puzzle instance is solvable if the blank is on an even row counting from the bottom (second-last, fourth-last, etc.) and number of inversions is odd
-         or the blank is on an odd row counting from the bottom (last, third-last, fifth-last, etc.) and number of inversions is even."
-         reference : https://www.geeksforgeeks.org/check-instance-15-puzzle-solvable/"""
+        If N is odd, then puzzle instance is solvable if number of inversions is even in the input state.
+        If N is even, puzzle instance is solvable if the blank is on an even row counting from the bottom (second-last, fourth-last, etc.) and number of inversions is odd
+        or the blank is on an odd row counting from the bottom (last, third-last, fifth-last, etc.) and number of inversions is even."
+        reference : https://www.geeksforgeeks.org/check-instance-15-puzzle-solvable/"""
         solvable = True
         inversions = 0
-        for i in range(len(state)-1):
-            for j in range(i+1, len(state)):
+        for i in range(len(state) - 1):
+            for j in range(i + 1, len(state)):
                 if state[i] != 0 and state[j] != 0 and state[i] > state[j]:
                     inversions += 1
         if self.size % 2 != 0:
-            solvable = True if (inversions % 2 == 0 ) else False
-        elif self.find_blank_square(state) // self.size % 2 == 0 and inversions % 2 != 0 :
+            solvable = True if (inversions % 2 == 0) else False
+        elif (
+            self.find_blank_square(state) // self.size % 2 == 0 and inversions % 2 != 0
+        ):
             solvable = True
-        elif self.find_blank_square(state) // self.size % 2 != 0 and inversions % 2 == 0:
+        elif (
+            self.find_blank_square(state) // self.size % 2 != 0 and inversions % 2 == 0
+        ):
             solvable = True
         else:
             solvable = False
@@ -674,21 +713,21 @@ class NPuzzle(Problem):
     def h(self, node):
         """Return the heuristic value for a given state. Default heuristic function used is
         h(n) = number of misplaced tiles"""
-        heuristics = {'hamming':self.hamming_distance_heuristic(node)}
+        heuristics = {"hamming": self.hamming_distance_heuristic(node)}
         return heuristics.get(self.heuristic)
-    
+
     def hamming_distance_heuristic(self, node):
         """Number of tiles that are not in their goal position (Hamming distance)."""
         return hamming_distance(node.state, self.goal)
 
 
 class TravelingSalesman(Problem):
-    """ The problem of finding the shortest Hamiltonian cycle (tour) that visits
-        every city exactly once and returns to the start."""
+    """The problem of finding the shortest Hamiltonian cycle (tour) that visits
+    every city exactly once and returns to the start."""
 
     def __init__(self, all_cities, initial, goal=None):
         # initial = (0), goal = some state that its first and last values are 0
-        """ Define goal state and initialize a problem """
+        """Define goal state and initialize a problem"""
         super().__init__(initial, goal)
         self.cities_matrix = self.init_distance_matrix(all_cities)
         self.cities_identifiers = set(all_cities.keys())
@@ -696,7 +735,7 @@ class TravelingSalesman(Problem):
         self.trees_evaluation_hash = {}
 
     def value(self, state):
-        """ Define state value """
+        """Define state value"""
         overall_distance = 0.0
         state_max_ind = len(state) - 1
         for ind, city in enumerate(state):
@@ -705,15 +744,15 @@ class TravelingSalesman(Problem):
         return overall_distance
 
     def actions(self, state):
-        """ Return the actions that can be executed in the given state.
+        """Return the actions that can be executed in the given state.
         The result would be a list"""
         if len(state) == self.cities_amount:
             return [0]
         return self.get_unvisited_cities(state)
 
     def result(self, state, action):
-        """ Given state and action, return a new state that is the result of the action.
-        Action is assumed to be a valid action in the state """
+        """Given state and action, return a new state that is the result of the action.
+        Action is assumed to be a valid action in the state"""
 
         # blank is the index of the blank square
         new_state = list(state)
@@ -721,15 +760,18 @@ class TravelingSalesman(Problem):
         return tuple(new_state)
 
     def goal_test(self, state):
-        """ Given a state, return True if state is a goal state or False, otherwise"""
-        return len(state) == (self.cities_amount + 1) and state[0] == state[self.cities_amount]
+        """Given a state, return True if state is a goal state or False, otherwise"""
+        return (
+            len(state) == (self.cities_amount + 1)
+            and state[0] == state[self.cities_amount]
+        )
 
     def get_unvisited_cities(self, state):
-        """ Returns unused actions(cities) """
+        """Returns unused actions(cities)"""
         return self.cities_identifiers.difference(state)
 
     def path_cost(self, c, state1, action, state2):
-        """ Return next state cost """
+        """Return next state cost"""
         return c + self.cities_matrix[state1[-1]][state2[-1]]
 
     def h(self, node):
@@ -748,7 +790,7 @@ class TravelingSalesman(Problem):
         return self.tsp_kruskal(unvisited_nodes)
 
     def tsp_kruskal(self, unvisited_nodes):
-        """ Generate MST of the graph and return sum of edges """
+        """Generate MST of the graph and return sum of edges"""
         forest_value = 0.0
         disjoint_sets = DisjointSets()
         non_sorted_edges_list = []
@@ -757,7 +799,11 @@ class TravelingSalesman(Problem):
             for vertex_y in unvisited_nodes:
                 if vertex_x < vertex_y:
                     non_sorted_edges_list.append((vertex_x, vertex_y))
-        edges_list = sorted(non_sorted_edges_list, key=lambda edge: self.cities_matrix[edge[0]][edge[1]], reverse=False)
+        edges_list = sorted(
+            non_sorted_edges_list,
+            key=lambda edge: self.cities_matrix[edge[0]][edge[1]],
+            reverse=False,
+        )
         for vertex_u, vertex_v in edges_list:
             if disjoint_sets.find(vertex_v) != disjoint_sets.find(vertex_u):
                 forest_value += self.cities_matrix[vertex_u][vertex_v]
@@ -765,9 +811,14 @@ class TravelingSalesman(Problem):
         return forest_value
 
     def init_distance_matrix(self, all_cities):
-        """ Generate matrix of distance between all cities """
-        return {row_ind: {col_ind: distance(row_coords, col_coords) for col_ind, col_coords in all_cities.items()}
-                for row_ind, row_coords in all_cities.items()}
+        """Generate matrix of distance between all cities"""
+        return {
+            row_ind: {
+                col_ind: distance(row_coords, col_coords)
+                for col_ind, col_coords in all_cities.items()
+            }
+            for row_ind, row_coords in all_cities.items()
+        }
 
 
 class DisjointSets:
@@ -806,70 +857,81 @@ class DisjointSets:
 
 # ______________________________________________________________________________
 
+
 class PlanRoute(Problem):
-    """ The problem of moving the Hybrid Wumpus Agent from one place to other """
+    """The problem of moving the Hybrid Wumpus Agent from one place to other"""
 
     def __init__(self, initial, goal, allowed, dimrow):
-        """ Define goal state and initialize a problem """
+        """Define goal state and initialize a problem"""
         super().__init__(initial, goal)
         self.dimrow = dimrow
         self.goal = goal
         self.allowed = allowed
 
     def actions(self, state):
-        """ Return the actions that can be executed in the given state.
+        """Return the actions that can be executed in the given state.
         The result would be a list, since there are only three possible actions
-        in any given state of the environment """
+        in any given state of the environment"""
 
-        possible_actions = ['Forward', 'TurnLeft', 'TurnRight']
+        possible_actions = ["Forward", "TurnLeft", "TurnRight"]
         x, y = state.get_location()
         orientation = state.get_orientation()
 
         # Prevent Bumps
-        if x == 1 and orientation == 'LEFT':
-            if 'Forward' in possible_actions:
-                possible_actions.remove('Forward')
-        if y == 1 and orientation == 'DOWN':
-            if 'Forward' in possible_actions:
-                possible_actions.remove('Forward')
-        if x == self.dimrow and orientation == 'RIGHT':
-            if 'Forward' in possible_actions:
-                possible_actions.remove('Forward')
-        if y == self.dimrow and orientation == 'UP':
-            if 'Forward' in possible_actions:
-                possible_actions.remove('Forward')
+        if x == 1 and orientation == "LEFT":
+            if "Forward" in possible_actions:
+                possible_actions.remove("Forward")
+        if y == 1 and orientation == "DOWN":
+            if "Forward" in possible_actions:
+                possible_actions.remove("Forward")
+        if x == self.dimrow and orientation == "RIGHT":
+            if "Forward" in possible_actions:
+                possible_actions.remove("Forward")
+        if y == self.dimrow and orientation == "UP":
+            if "Forward" in possible_actions:
+                possible_actions.remove("Forward")
 
         return possible_actions
 
     def result(self, state, action):
-        """ Given state and action, return a new state that is the result of the action.
+        """Given state and action, return a new state that is the result of the action.
         Action is assumed to be a valid action in the state. A fresh state object is
-        returned; the input state is never mutated, so the search tree stays consistent. """
+        returned; the input state is never mutated, so the search tree stays consistent."""
         x, y = state.get_location()
         orientation = state.get_orientation()
         proposed_loc = None
         new_orientation = orientation
 
         # Move Forward
-        if action == 'Forward':
-            if orientation == 'UP':
+        if action == "Forward":
+            if orientation == "UP":
                 proposed_loc = [x, y + 1]
-            elif orientation == 'DOWN':
+            elif orientation == "DOWN":
                 proposed_loc = [x, y - 1]
-            elif orientation == 'LEFT':
+            elif orientation == "LEFT":
                 proposed_loc = [x - 1, y]
-            elif orientation == 'RIGHT':
+            elif orientation == "RIGHT":
                 proposed_loc = [x + 1, y]
             else:
-                raise Exception('InvalidOrientation')
+                raise Exception("InvalidOrientation")
 
         # Rotate counter-clockwise
-        elif action == 'TurnLeft':
-            new_orientation = {'UP': 'LEFT', 'DOWN': 'RIGHT', 'LEFT': 'DOWN', 'RIGHT': 'UP'}[orientation]
+        elif action == "TurnLeft":
+            new_orientation = {
+                "UP": "LEFT",
+                "DOWN": "RIGHT",
+                "LEFT": "DOWN",
+                "RIGHT": "UP",
+            }[orientation]
 
         # Rotate clockwise
-        elif action == 'TurnRight':
-            new_orientation = {'UP': 'RIGHT', 'DOWN': 'LEFT', 'LEFT': 'UP', 'RIGHT': 'DOWN'}[orientation]
+        elif action == "TurnRight":
+            new_orientation = {
+                "UP": "RIGHT",
+                "DOWN": "LEFT",
+                "LEFT": "UP",
+                "RIGHT": "DOWN",
+            }[orientation]
 
         new_x, new_y = x, y
         if proposed_loc is not None and proposed_loc in self.allowed:
@@ -878,24 +940,30 @@ class PlanRoute(Problem):
         return type(state)(new_x, new_y, new_orientation)
 
     def goal_test(self, state):
-        """ Return True when the state matches any goal position. The goal is a
+        """Return True when the state matches any goal position. The goal is a
         collection of [x, y] cells or of position objects; for the latter the
-        orientation must match too (e.g. a shooting position). """
+        orientation must match too (e.g. a shooting position)."""
         for goal in self.goal:
-            if hasattr(goal, 'get_location'):
-                if (state.get_location() == goal.get_location() and
-                        state.get_orientation() == goal.get_orientation()):
+            if hasattr(goal, "get_location"):
+                if (
+                    state.get_location() == goal.get_location()
+                    and state.get_orientation() == goal.get_orientation()
+                ):
                     return True
             elif list(state.get_location()) == list(goal):
                 return True
         return False
 
     def h(self, node):
-        """ Manhattan distance from the node's location to the nearest goal cell. """
+        """Manhattan distance from the node's location to the nearest goal cell."""
         x1, y1 = node.state.get_location()
         distances = []
         for goal in self.goal:
-            x2, y2 = goal.get_location() if hasattr(goal, 'get_location') else (goal[0], goal[1])
+            x2, y2 = (
+                goal.get_location()
+                if hasattr(goal, "get_location")
+                else (goal[0], goal[1])
+            )
             distances.append(abs(x2 - x1) + abs(y2 - y1))
         return min(distances) if distances else 0
 
@@ -908,7 +976,7 @@ def recursive_best_first_search(problem, h=None):
     """[Figure 3.26] A linear-space best-first search: it mimics A* but only keeps the
     current path, backing up the best f-value of each forgotten subtree so it knows
     where to resume."""
-    h = memoize(h or problem.h, 'h')
+    h = memoize(h or problem.h, "h")
 
     def RBFS(problem, node, flimit):
         if problem.goal_test(node.state):
@@ -949,7 +1017,9 @@ def hill_climbing(problem):
         neighbors = current.expand(problem)
         if not neighbors:
             break
-        neighbor = argmax_random_tie(neighbors, key=lambda node: problem.value(node.state))
+        neighbor = argmax_random_tie(
+            neighbors, key=lambda node: problem.value(node.state)
+        )
         if problem.value(neighbor.state) <= problem.value(current.state):
             break
         current = neighbor
@@ -967,8 +1037,11 @@ def stochastic_hill_climbing(problem):
     """
     current = Node(problem.initial)
     while True:
-        uphill = [node for node in current.expand(problem)
-                  if problem.value(node.state) > problem.value(current.state)]
+        uphill = [
+            node
+            for node in current.expand(problem)
+            if problem.value(node.state) > problem.value(current.state)
+        ]
         if not uphill:
             break
         current = random.choice(uphill)
@@ -1022,8 +1095,12 @@ def local_beam_search(problem, k=4, new_state=None, iterations=1000):
         neighbors = [nb for node in current for nb in node.expand(problem)]
         if not neighbors:
             break
-        best = sorted(neighbors, key=lambda node: problem.value(node.state), reverse=True)[:k]
-        if problem.value(best[0].state) <= max(problem.value(node.state) for node in current):
+        best = sorted(
+            neighbors, key=lambda node: problem.value(node.state), reverse=True
+        )[:k]
+        if problem.value(best[0].state) <= max(
+            problem.value(node.state) for node in current
+        ):
             break
         current = best
     return max(current, key=lambda node: problem.value(node.state)).state
@@ -1031,7 +1108,7 @@ def local_beam_search(problem, k=4, new_state=None, iterations=1000):
 
 def exp_schedule(k=20, lam=0.005, limit=100):
     """One possible schedule function for simulated annealing"""
-    return lambda t: (k * np.exp(-lam * t) if t < limit else 0)
+    return lambda t: k * np.exp(-lam * t) if t < limit else 0
 
 
 def simulated_annealing(problem, schedule=exp_schedule()):
@@ -1052,7 +1129,7 @@ def simulated_annealing(problem, schedule=exp_schedule()):
 
 
 def simulated_annealing_full(problem, schedule=exp_schedule()):
-    """ This version returns all the states encountered in reaching
+    """This version returns all the states encountered in reaching
     the goal state."""
     states = []
     current = Node(problem.initial)
@@ -1088,8 +1165,14 @@ def and_or_graph_search(problem):
         if state in path:
             return None
         for action in problem.actions(state):
-            plan = and_search(problem.result(state, action),
-                              problem, path + [state, ])
+            plan = and_search(
+                problem.result(state, action),
+                problem,
+                path
+                + [
+                    state,
+                ],
+            )
             if plan is not None:
                 return [action, plan]
 
@@ -1107,9 +1190,9 @@ def and_or_graph_search(problem):
 
 
 # Pre-defined actions for PeakFindingProblem
-directions4 = {'W': (-1, 0), 'N': (0, 1), 'E': (1, 0), 'S': (0, -1)}
+directions4 = {"W": (-1, 0), "N": (0, 1), "E": (1, 0), "S": (0, -1)}
 directions8 = dict(directions4)
-directions8.update({'NW': (-1, 1), 'NE': (1, 1), 'SE': (1, -1), 'SW': (-1, -1)})
+directions8.update({"NW": (-1, 1), "NE": (1, 1), "SE": (1, -1), "SW": (-1, -1)})
 
 
 class PourProblem(Problem):
@@ -1127,24 +1210,29 @@ class PourProblem(Problem):
     def actions(self, state):
         """The actions executable in this state: fill or dump any jug, or pour one into another."""
         jugs = range(len(state))
-        return ([('Fill', i) for i in jugs if state[i] != self.capacities[i]] +
-                [('Dump', i) for i in jugs if state[i] != 0] +
-                [('Pour', i, j) for i in jugs for j in jugs if i != j])
+        return (
+            [("Fill", i) for i in jugs if state[i] != self.capacities[i]]
+            + [("Dump", i) for i in jugs if state[i] != 0]
+            + [("Pour", i, j) for i in jugs for j in jugs if i != j]
+        )
 
     def result(self, state, action):
         """The state that results from executing this action in this state."""
         result = list(state)
         act, i, j = action[0], action[1], action[-1]
-        if act == 'Fill':  # fill jug i to its capacity
+        if act == "Fill":  # fill jug i to its capacity
             result[i] = self.capacities[i]
-        elif act == 'Dump':  # empty jug i
+        elif act == "Dump":  # empty jug i
             result[i] = 0
-        elif act == 'Pour':  # pour jug i into jug j
+        elif act == "Pour":  # pour jug i into jug j
             a, b = state[i], state[j]
-            result[i], result[j] = ((0, a + b) if (a + b <= self.capacities[j])
-                                    else (a + b - self.capacities[j], self.capacities[j]))
+            result[i], result[j] = (
+                (0, a + b)
+                if (a + b <= self.capacities[j])
+                else (a + b - self.capacities[j], self.capacities[j])
+            )
         else:
-            raise ValueError('unknown action', action)
+            raise ValueError("unknown action", action)
         return tuple(result)
 
     def goal_test(self, state):
@@ -1196,7 +1284,9 @@ class GridProblem(Problem):
     to the goal (admissible for the 4-connected, unit-cost case).
     """
 
-    def __init__(self, initial, goal, width, height, obstacles=(), directions=directions4):
+    def __init__(
+        self, initial, goal, width, height, obstacles=(), directions=directions4
+    ):
         super().__init__(initial, goal)
         self.width = width
         self.height = height
@@ -1206,11 +1296,17 @@ class GridProblem(Problem):
     def passable(self, cell):
         """True if ``cell`` is on the grid and not an obstacle."""
         x, y = cell
-        return 0 <= x < self.width and 0 <= y < self.height and tuple(cell) not in self.obstacles
+        return (
+            0 <= x < self.width
+            and 0 <= y < self.height
+            and tuple(cell) not in self.obstacles
+        )
 
     def actions(self, state):
         """The directions whose neighbouring cell is on the grid and obstacle-free."""
-        return [a for a, d in self.directions.items() if self.passable(vector_add(state, d))]
+        return [
+            a for a, d in self.directions.items() if self.passable(vector_add(state, d))
+        ]
 
     def result(self, state, action):
         """Step one cell in ``action``'s direction."""
@@ -1261,7 +1357,7 @@ class OnlineDFSAgent:
                 else:
                     # else a <- an action b such that result[s', b] = POP(unbacktracked[s'])
                     unbacktracked_pop = self.unbacktracked[s1].pop(0)
-                    for (s, b) in self.result.keys():
+                    for s, b in self.result.keys():
                         if s == s1 and self.result[(s, b)] == unbacktracked_pop:
                             self.a = b
                             break
@@ -1317,7 +1413,7 @@ class OnlineSearchProblem(Problem):
 
 
 class LRTAStarAgent:
-    """ [Figure 4.24]
+    """[Figure 4.24]
     Abstract class for LRTA*-Agent. A problem needs to be
     provided which is an instance of a subclass of Problem Class.
 
@@ -1342,12 +1438,16 @@ class LRTAStarAgent:
                 # self.result[(self.s, self.a)] = s1    # no need as we are using problem.output
 
                 # minimum cost for action b in problem.actions(s)
-                self.H[self.s] = min(self.LRTA_cost(self.s, b, self.problem.output(self.s, b),
-                                                    self.H) for b in self.problem.actions(self.s))
+                self.H[self.s] = min(
+                    self.LRTA_cost(self.s, b, self.problem.output(self.s, b), self.H)
+                    for b in self.problem.actions(self.s)
+                )
 
             # an action b in problem.actions(s1) that minimizes costs
-            self.a = min(self.problem.actions(s1),
-                         key=lambda b: self.LRTA_cost(s1, b, self.problem.output(s1, b), self.H))
+            self.a = min(
+                self.problem.actions(s1),
+                key=lambda b: self.LRTA_cost(s1, b, self.problem.output(s1, b), self.H),
+            )
 
             self.s = s1
             return self.a
@@ -1385,11 +1485,15 @@ def genetic_search(problem, ngen=1000, pmut=0.1, n=20):
     return genetic_algorithm(states[:n], problem.value, ngen, pmut)
 
 
-def genetic_algorithm(population, fitness_fn, gene_pool=[0, 1], f_thres=None, ngen=1000, pmut=0.1):
+def genetic_algorithm(
+    population, fitness_fn, gene_pool=[0, 1], f_thres=None, ngen=1000, pmut=0.1
+):
     """[Figure 4.8]"""
     for i in range(ngen):
-        population = [mutate(recombine(*select(2, population, fitness_fn)), gene_pool, pmut)
-                      for i in range(len(population))]
+        population = [
+            mutate(recombine(*select(2, population, fitness_fn)), gene_pool, pmut)
+            for i in range(len(population))
+        ]
 
         fittest_individual = fitness_threshold(fitness_fn, f_thres, population)
         if fittest_individual:
@@ -1419,7 +1523,9 @@ def init_population(pop_number, gene_pool, state_length):
     g = len(gene_pool)
     population = []
     for i in range(pop_number):
-        new_individual = [gene_pool[random.randrange(0, g)] for j in range(state_length)]
+        new_individual = [
+            gene_pool[random.randrange(0, g)] for j in range(state_length)
+        ]
         population.append(new_individual)
 
     return population
@@ -1451,7 +1557,7 @@ def recombine_uniform(x, y):
         ix = indexes[i]
         result[ix] = x[ix] if i < n / 2 else y[ix]
 
-    return ''.join(str(r) for r in result)
+    return "".join(str(r) for r in result)
 
 
 def mutate(x, gene_pool, pmut):
@@ -1466,7 +1572,7 @@ def mutate(x, gene_pool, pmut):
     r = random.randrange(0, g)
 
     new_gene = gene_pool[r]
-    return x[:c] + [new_gene] + x[c + 1:]
+    return x[:c] + [new_gene] + x[c + 1 :]
 
 
 # _____________________________________________________________________________
@@ -1503,7 +1609,7 @@ class Graph:
     def make_undirected(self):
         """Make a digraph into an undirected graph by adding symmetric edges."""
         for a in list(self.graph_dict.keys()):
-            for (b, dist) in self.graph_dict[a].items():
+            for b, dist in self.graph_dict[a].items():
                 self.connect1(b, a, dist)
 
     def connect(self, A, B, distance=1):
@@ -1540,8 +1646,13 @@ def UndirectedGraph(graph_dict=None):
     return Graph(graph_dict=graph_dict, directed=False)
 
 
-def RandomGraph(nodes=list(range(10)), min_links=2, width=400, height=300,
-                curvature=lambda: random.uniform(1.1, 1.5)):
+def RandomGraph(
+    nodes=list(range(10)),
+    min_links=2,
+    width=400,
+    height=300,
+    curvature=lambda: random.uniform(1.1, 1.5),
+):
     """Construct a random graph, with the specified nodes, and random links.
     The nodes are laid out randomly on a (width x height) rectangle.
     Then each node is connected to the min_links nearest neighbors.
@@ -1573,28 +1684,45 @@ def RandomGraph(nodes=list(range(10)), min_links=2, width=400, height=300,
 """ [Figure 3.2]
 Simplified road map of Romania
 """
-romania_map = UndirectedGraph(dict(
-    Arad=dict(Zerind=75, Sibiu=140, Timisoara=118),
-    Bucharest=dict(Urziceni=85, Pitesti=101, Giurgiu=90, Fagaras=211),
-    Craiova=dict(Drobeta=120, Rimnicu=146, Pitesti=138),
-    Drobeta=dict(Mehadia=75),
-    Eforie=dict(Hirsova=86),
-    Fagaras=dict(Sibiu=99),
-    Hirsova=dict(Urziceni=98),
-    Iasi=dict(Vaslui=92, Neamt=87),
-    Lugoj=dict(Timisoara=111, Mehadia=70),
-    Oradea=dict(Zerind=71, Sibiu=151),
-    Pitesti=dict(Rimnicu=97),
-    Rimnicu=dict(Sibiu=80),
-    Urziceni=dict(Vaslui=142)))
+romania_map = UndirectedGraph(
+    dict(
+        Arad=dict(Zerind=75, Sibiu=140, Timisoara=118),
+        Bucharest=dict(Urziceni=85, Pitesti=101, Giurgiu=90, Fagaras=211),
+        Craiova=dict(Drobeta=120, Rimnicu=146, Pitesti=138),
+        Drobeta=dict(Mehadia=75),
+        Eforie=dict(Hirsova=86),
+        Fagaras=dict(Sibiu=99),
+        Hirsova=dict(Urziceni=98),
+        Iasi=dict(Vaslui=92, Neamt=87),
+        Lugoj=dict(Timisoara=111, Mehadia=70),
+        Oradea=dict(Zerind=71, Sibiu=151),
+        Pitesti=dict(Rimnicu=97),
+        Rimnicu=dict(Sibiu=80),
+        Urziceni=dict(Vaslui=142),
+    )
+)
 romania_map.locations = dict(
-    Arad=(91, 492), Bucharest=(400, 327), Craiova=(253, 288),
-    Drobeta=(165, 299), Eforie=(562, 293), Fagaras=(305, 449),
-    Giurgiu=(375, 270), Hirsova=(534, 350), Iasi=(473, 506),
-    Lugoj=(165, 379), Mehadia=(168, 339), Neamt=(406, 537),
-    Oradea=(131, 571), Pitesti=(320, 368), Rimnicu=(233, 410),
-    Sibiu=(207, 457), Timisoara=(94, 410), Urziceni=(456, 350),
-    Vaslui=(509, 444), Zerind=(108, 531))
+    Arad=(91, 492),
+    Bucharest=(400, 327),
+    Craiova=(253, 288),
+    Drobeta=(165, 299),
+    Eforie=(562, 293),
+    Fagaras=(305, 449),
+    Giurgiu=(375, 270),
+    Hirsova=(534, 350),
+    Iasi=(473, 506),
+    Lugoj=(165, 379),
+    Mehadia=(168, 339),
+    Neamt=(406, 537),
+    Oradea=(131, 571),
+    Pitesti=(320, 368),
+    Rimnicu=(233, 410),
+    Sibiu=(207, 457),
+    Timisoara=(94, 410),
+    Urziceni=(456, 350),
+    Vaslui=(509, 444),
+    Zerind=(108, 531),
+)
 
 """ [Figure 4.9]
 Eight possible states of the vacumm world
@@ -1610,47 +1738,56 @@ Each state is represented as
 7 - CCL     Clean                         Clean                       Left
 8 - CCR     Clean                         Clean                       Right
 """
-vacuum_world = Graph(dict(
-    State_1=dict(Suck=['State_7', 'State_5'], Right=['State_2']),
-    State_2=dict(Suck=['State_8', 'State_4'], Left=['State_2']),
-    State_3=dict(Suck=['State_7'], Right=['State_4']),
-    State_4=dict(Suck=['State_4', 'State_2'], Left=['State_3']),
-    State_5=dict(Suck=['State_5', 'State_1'], Right=['State_6']),
-    State_6=dict(Suck=['State_8'], Left=['State_5']),
-    State_7=dict(Suck=['State_7', 'State_3'], Right=['State_8']),
-    State_8=dict(Suck=['State_8', 'State_6'], Left=['State_7'])
-))
+vacuum_world = Graph(
+    dict(
+        State_1=dict(Suck=["State_7", "State_5"], Right=["State_2"]),
+        State_2=dict(Suck=["State_8", "State_4"], Left=["State_2"]),
+        State_3=dict(Suck=["State_7"], Right=["State_4"]),
+        State_4=dict(Suck=["State_4", "State_2"], Left=["State_3"]),
+        State_5=dict(Suck=["State_5", "State_1"], Right=["State_6"]),
+        State_6=dict(Suck=["State_8"], Left=["State_5"]),
+        State_7=dict(Suck=["State_7", "State_3"], Right=["State_8"]),
+        State_8=dict(Suck=["State_8", "State_6"], Left=["State_7"]),
+    )
+)
 
 """ [Figure 4.23]
 One-dimensional state space Graph
 """
-one_dim_state_space = Graph(dict(
-    State_1=dict(Right='State_2'),
-    State_2=dict(Right='State_3', Left='State_1'),
-    State_3=dict(Right='State_4', Left='State_2'),
-    State_4=dict(Right='State_5', Left='State_3'),
-    State_5=dict(Right='State_6', Left='State_4'),
-    State_6=dict(Left='State_5')
-))
+one_dim_state_space = Graph(
+    dict(
+        State_1=dict(Right="State_2"),
+        State_2=dict(Right="State_3", Left="State_1"),
+        State_3=dict(Right="State_4", Left="State_2"),
+        State_4=dict(Right="State_5", Left="State_3"),
+        State_5=dict(Right="State_6", Left="State_4"),
+        State_6=dict(Left="State_5"),
+    )
+)
 one_dim_state_space.least_costs = dict(
-    State_1=8,
-    State_2=9,
-    State_3=2,
-    State_4=2,
-    State_5=4,
-    State_6=3)
+    State_1=8, State_2=9, State_3=2, State_4=2, State_5=4, State_6=3
+)
 
 """ [Figure 6.1]
 Principal states and territories of Australia
 """
-australia_map = UndirectedGraph(dict(
-    T=dict(),
-    SA=dict(WA=1, NT=1, Q=1, NSW=1, V=1),
-    NT=dict(WA=1, Q=1),
-    NSW=dict(Q=1, V=1)))
-australia_map.locations = dict(WA=(120, 24), NT=(135, 20), SA=(135, 30),
-                               Q=(145, 20), NSW=(145, 32), T=(145, 42),
-                               V=(145, 37))
+australia_map = UndirectedGraph(
+    dict(
+        T=dict(),
+        SA=dict(WA=1, NT=1, Q=1, NSW=1, V=1),
+        NT=dict(WA=1, Q=1),
+        NSW=dict(Q=1, V=1),
+    )
+)
+australia_map.locations = dict(
+    WA=(120, 24),
+    NT=(135, 20),
+    SA=(135, 30),
+    Q=(145, 20),
+    NSW=(145, 32),
+    T=(145, 42),
+    V=(145, 37),
+)
 
 
 class GraphProblem(Problem):
@@ -1683,7 +1820,7 @@ class GraphProblem(Problem):
 
     def h(self, node):
         """h function is straight-line distance from a node's state to goal."""
-        locs = getattr(self.graph, 'locations', None)
+        locs = getattr(self.graph, "locations", None)
         if locs:
             if type(node) is str:
                 return int(distance(locs[node], locs[self.goal]))
@@ -1734,8 +1871,9 @@ class NQueensProblem(Problem):
             return []  # All columns filled; no successors
         else:
             col = state.index(-1)
-            return [row for row in range(self.N)
-                    if not self.conflicted(state, row, col)]
+            return [
+                row for row in range(self.N) if not self.conflicted(state, row, col)
+            ]
 
     def result(self, state, row):
         """Place the next queen at the given row."""
@@ -1746,28 +1884,30 @@ class NQueensProblem(Problem):
 
     def conflicted(self, state, row, col):
         """Would placing a queen at (row, col) conflict with anything?"""
-        return any(self.conflict(row, col, state[c], c)
-                   for c in range(col))
+        return any(self.conflict(row, col, state[c], c) for c in range(col))
 
     def conflict(self, row1, col1, row2, col2):
         """Would putting two queens in (row1, col1) and (row2, col2) conflict?"""
-        return (row1 == row2 or  # same row
-                col1 == col2 or  # same column
-                row1 - col1 == row2 - col2 or  # same \ diagonal
-                row1 + col1 == row2 + col2)  # same / diagonal
+        return (
+            row1 == row2  # same row
+            or col1 == col2  # same column
+            or row1 - col1 == row2 - col2  # same \ diagonal
+            or row1 + col1 == row2 + col2
+        )  # same / diagonal
 
     def goal_test(self, state):
         """Check if all columns filled, no conflicts."""
         if state[-1] == -1:
             return False
-        return not any(self.conflicted(state, state[col], col)
-                       for col in range(len(state)))
+        return not any(
+            self.conflicted(state, state[col], col) for col in range(len(state))
+        )
 
     def h(self, node):
         """Return number of conflicting queens for a given node"""
         num_conflicts = 0
-        for (r1, c1) in enumerate(node.state):
-            for (r2, c2) in enumerate(node.state):
+        for r1, c1 in enumerate(node.state):
+            for r2, c2 in enumerate(node.state):
                 if (r1, c1) != (r2, c2):
                     num_conflicts += self.conflict(r1, c1, r2, c2)
 
@@ -1779,12 +1919,26 @@ class NQueensProblem(Problem):
 # iterative-repair and related search techniques, as suggested by Justin Boyan.
 
 
-ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'
+ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
 
-cubes16 = ['FORIXB', 'MOQABJ', 'GURILW', 'SETUPL',
-           'CMPDAE', 'ACITAO', 'SLCRAE', 'ROMASH',
-           'NODESW', 'HEFIYE', 'ONUDTK', 'TEVIGN',
-           'ANEDVZ', 'PINESH', 'ABILYT', 'GKYLEU']
+cubes16 = [
+    "FORIXB",
+    "MOQABJ",
+    "GURILW",
+    "SETUPL",
+    "CMPDAE",
+    "ACITAO",
+    "SLCRAE",
+    "ROMASH",
+    "NODESW",
+    "HEFIYE",
+    "ONUDTK",
+    "TEVIGN",
+    "ANEDVZ",
+    "PINESH",
+    "ABILYT",
+    "GKYLEU",
+]
 
 
 def random_boggle(n=4):
@@ -1799,7 +1953,7 @@ def random_boggle(n=4):
 # 2274 words, for a score of 9837
 
 
-boyan_best = list('RSTCSDEIAEGNLRPEATESMSSID')
+boyan_best = list("RSTCSDEIAEGNLRPEATESMSSID")
 
 
 def print_boggle(board):
@@ -1807,13 +1961,12 @@ def print_boggle(board):
     n2 = len(board)
     n = exact_sqrt(n2)
     for i in range(n2):
-
         if i % n == 0 and i > 0:
             print()
-        if board[i] == 'Q':
-            print('Qu', end=' ')
+        if board[i] == "Q":
+            print("Qu", end=" ")
         else:
-            print(str(board[i]) + ' ', end=' ')
+            print(str(board[i]) + " ", end=" ")
     print()
 
 
@@ -1872,8 +2025,10 @@ class Wordlist:
         self.bounds = {}
         for c in ALPHABET:
             c2 = chr(ord(c) + 1)
-            self.bounds[c] = (bisect.bisect(self.words, c),
-                              bisect.bisect(self.words, c2))
+            self.bounds[c] = (
+                bisect.bisect(self.words, c),
+                bisect.bisect(self.words, c2),
+            )
 
     def lookup(self, prefix, lo=0, hi=None):
         """See if prefix is in dictionary, as a full word or as a prefix.
@@ -1920,7 +2075,7 @@ class BoggleFinder:
         self.found = {}
         for i in range(len(board)):
             lo, hi = self.wordlist.bounds[board[i]]
-            self.find(lo, hi, i, [], '')
+            self.find(lo, hi, i, [], "")
         return self
 
     def find(self, lo, hi, i, visited, prefix):
@@ -1935,8 +2090,8 @@ class BoggleFinder:
                 self.found[prefix] = True
             visited.append(i)
             c = self.board[i]
-            if c == 'Q':
-                c = 'QU'
+            if c == "Q":
+                c = "QU"
             prefix += c
             for j in self.neighbors[i]:
                 self.find(wordpos, hi, j, visited, prefix)
@@ -2035,17 +2190,23 @@ class InstrumentedProblem(Problem):
         return getattr(self.problem, attr)
 
     def __repr__(self):
-        return '<{:4d}/{:4d}/{:4d}/{}>'.format(self.succs, self.goal_tests,
-                                               self.states, str(self.found)[:4])
+        return "<{:4d}/{:4d}/{:4d}/{}>".format(
+            self.succs, self.goal_tests, self.states, str(self.found)[:4]
+        )
 
 
-def compare_searchers(problems, header,
-                      searchers=[breadth_first_tree_search,
-                                 breadth_first_graph_search,
-                                 depth_first_graph_search,
-                                 iterative_deepening_search,
-                                 depth_limited_search,
-                                 recursive_best_first_search]):
+def compare_searchers(
+    problems,
+    header,
+    searchers=[
+        breadth_first_tree_search,
+        breadth_first_graph_search,
+        depth_first_graph_search,
+        iterative_deepening_search,
+        depth_limited_search,
+        recursive_best_first_search,
+    ],
+):
     """Run every searcher on every problem and print a table of the resulting
     InstrumentedProblem statistics (successors / goal tests / states generated)."""
 
@@ -2060,8 +2221,16 @@ def compare_searchers(problems, header,
 
 def compare_graph_searchers():
     """Prints a table of search results."""
-    compare_searchers(problems=[GraphProblem('Arad', 'Bucharest', romania_map),
-                                GraphProblem('Oradea', 'Neamt', romania_map),
-                                GraphProblem('Q', 'WA', australia_map)],
-                      header=['Searcher', 'romania_map(Arad, Bucharest)',
-                              'romania_map(Oradea, Neamt)', 'australia_map'])
+    compare_searchers(
+        problems=[
+            GraphProblem("Arad", "Bucharest", romania_map),
+            GraphProblem("Oradea", "Neamt", romania_map),
+            GraphProblem("Q", "WA", australia_map),
+        ],
+        header=[
+            "Searcher",
+            "romania_map(Arad, Bucharest)",
+            "romania_map(Oradea, Neamt)",
+            "australia_map",
+        ],
+    )
