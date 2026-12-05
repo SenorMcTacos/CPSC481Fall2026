@@ -59,6 +59,9 @@ class MissCannibalsVariant(Problem):
 
         # Next, we need to remove any option from the powerset that is empty, more than 3, or has more C than M
         # Also worry about if there is NO M, than dont care for how many C
+        # Needed to add a check for if the side is safe after a move
+        # This is done by checking with result to see if sides are safe
+        # Don't add to action list if side or boat is unsafe
         potential_actions = []
         for option in calculate_max_set:
             if (
